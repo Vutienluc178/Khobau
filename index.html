@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công cụ Tạo Prompt Infographic Bản Đồ Kho Báu</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --bg-color: #f3f4f6;
+            --text-color: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            font-size: 1.8rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .station-container {
+            border: 1px solid #e5e7eb;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            background-color: #f9fafb;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+            margin-right: 10px;
+        }
+
+        .btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .btn-outline {
+            background-color: white;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+
+        .btn-outline:hover {
+            background-color: #eff6ff;
+        }
+
+        .btn-delete {
+            background-color: #ef4444;
+            float: right;
+            padding: 5px 10px;
+            font-size: 14px;
+        }
+        
+        .btn-delete:hover {
+            background-color: #b91c1c;
+        }
+
+        #result-area {
+            margin-top: 30px;
+            border-top: 2px solid #e5e7eb;
+            padding-top: 20px;
+            display: none;
+        }
+
+        .prompt-box {
+            background-color: #1e293b;
+            color: #bef264;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            margin-bottom: 10px;
+            border: 1px solid #334155;
+        }
+
+        .note {
+            font-size: 0.9em;
+            color: #6b7280;
+            font-style: italic;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Trình Tạo Prompt Infographic Bản Đồ Học Tập</h1>
+    
+    <div class="form-group">
+        <label for="lessonName">Tên Bài Học / Chủ Đề (Ví dụ: Khảo sát hàm số):</label>
+        <input type="text" id="lessonName" placeholder="Nhập tên bài học...">
+    </div>
+
+    <div class="form-group">
+        <label for="themeSelect">Chọn Chủ Đề Game Hóa (20 Giao diện):</label>
+        <select id="themeSelect">
+            </select>
+        <div id="themeDesc" class="note"></div>
+    </div>
+
+    <div id="stationsList">
+        </div>
+
+    <div class="form-group" style="margin-top: 20px;">
+        <button type="button" class="btn btn-outline" onclick="addStation()">+ Thêm Trạm/Câu hỏi</button>
+        <button type="button" class="btn" onclick="generatePrompt()">🚀 Tạo Prompt Ngay</button>
+    </div>
+
+    <div id="result-area">
+        <label>Kết quả Prompt (Copy đoạn này dán vào Midjourney/DALL-E 3):</label>
+        <div class="prompt-box" id="finalPrompt"></div>
+        <button class="btn" onclick="copyToClipboard()">Sao chép Prompt</button>
+        <p class="note">Lưu ý: AI tạo ảnh hiện tại chưa viết tiếng Việt tốt. Prompt này được thiết kế để tạo ra hình ảnh nền (Background) và các khung chứa chữ (Text Box). Sau đó thầy/cô dùng Canva để điền nội dung tiếng Việt vào các khung trống.</p>
+    </div>
+</div>
+
+<script>
+    // 1. Dữ liệu 20 Chủ đề (Themes)
+    const themes = [
+        {id: 1, name: "Truy tìm Kho báu Cướp biển (Cổ điển)", keywords: "Pirate treasure map style, old parchment paper texture, vintage compass, pirate ships, islands, palm trees, gold coins, wooden chests, sea monsters, warm yellow and brown tones, ink illustration style."},
+        {id: 2, name: "Thám hiểm Đại dương (Atlantis)", keywords: "Underwater infographic map, Atlantis ruins, coral reefs, submarines, bubbles, glowing jellyfishes, deep blue and teal color palette, cute cartoon vector style."},
+        {id: 3, name: "Du hành Vũ trụ (Galaxy)", keywords: "Space adventure map, galaxy background, planets, rocket ships, astronauts, asteroids, alien cute characters, constellations, dark blue and purple neon colors, futuristic UI style."},
+        {id: 4, name: "Thám hiểm Rừng xanh (Jungle)", keywords: "Jungle adventure map, ancient Maya temples, vines, tropical leaves, monkeys, tigers, waterfalls, stone path, vibrant green and earth tones, vector flat design."},
+        {id: 5, name: "Vương quốc Hiệp sĩ (Trung cổ)", keywords: "Medieval kingdom map, castles, knights, dragons, flags, stone bridges, magical forests, swords, shields, parchment texture, fantasy illustration style."},
+        {id: 6, name: "Thành phố Tương lai (Cyberpunk)", keywords: "Cyberpunk city map, futuristic skyscrapers, flying cars, neon lights, holograms, robots, circuit board paths, cyan and magenta color palette, high tech style."},
+        {id: 7, name: "Phòng thí nghiệm Điên (Steampunk)", keywords: "Steampunk laboratory map, copper gears, steam pipes, brass goggles, weird inventions, light bulbs, clockwork mechanisms, bronze and metallic colors, detailed sketch style."},
+        {id: 8, name: "Trường học Phép thuật", keywords: "Magic school map, flying broomsticks, potions, spell books, owls, floating candles, wizard hats, mystical sparkles, purple and gold colors, whimsical style."},
+        {id: 9, name: "Công viên Khủng long", keywords: "Dinosaur park map, Jurassic landscape, volcano in background, T-Rex, Triceratops, giant ferns, fossil footprints, primitive vibe, green and orange colors."},
+        {id: 10, name: "Ai Cập Cổ đại", keywords: "Ancient Egypt map, Pyramids, Sphinx, hieroglyphs, desert sand, camels, pharaoh masks, palm oasis, golden yellow and sandstone colors."},
+        {id: 11, name: "Thám hiểm Bắc cực", keywords: "Arctic expedition map, icebergs, igloos, polar bears, penguins, northern lights (aurora), snowmobiles, frosty blue and white palette."},
+        {id: 12, name: "Thám tử Sherlock Holmes", keywords: "Detective mystery board map, magnifying glass, footprints, clues connected by red strings, noir city background, typewriter font style, vintage brown and grey tones."},
+        {id: 13, name: "Căn cứ Siêu anh hùng", keywords: "Superhero base map, comic book style, POW BAM text bubbles, skyscrapers, capes, masks, secret headquarters, vibrant primary colors (Red, Blue, Yellow), halftone dots."},
+        {id: 14, name: "Thế giới Kẹo ngọt", keywords: "Candy land map, chocolate rivers, lollipop trees, gingerbread houses, gummy bears, donuts, pastel colors (pink, mint, sky blue), cute 3d render style."},
+        {id: 15, name: "Lâu đài Ma ám (Halloween)", keywords: "Haunted mansion map, spooky trees, ghosts, pumpkins, bats, spider webs, full moon, purple and black mysterious atmosphere, playful spooky style."},
+        {id: 16, name: "Miền Tây Hoang dã", keywords: "Wild West map, desert cactus, saloon, cowboy hats, horses, steam train, WANTED posters, sheriff stars, sandy beige and dusty orange colors."},
+        {id: 17, name: "Làng Ninja Nhật Bản", keywords: "Japanese Ninja village map, cherry blossoms (sakura), pagodas, Mount Fuji, shurikens, bamboo forests, cute ninja characters, watercolor style."},
+        {id: 18, name: "Đường đua F1", keywords: "Formula 1 racing track map, winding asphalt road, race cars, checkered flags, pit stops, grandstands, speedometer, energetic red and black colors."},
+        {id: 19, name: "Leo núi Everest", keywords: "Mountain climbing expedition map, snowy peaks, base camps, climbing gear, flags on summit, clouds, eagles, cold white and grey rock colors."},
+        {id: 20, name: "Thế giới Vi sinh vật (Sinh học)", keywords: "Microscopic world map, inside a cell, DNA helix, cute bacteria characters, blood cells, petri dishes, microscope, scientific blue and green colors."}
+    ];
+
+    // 2. Khởi tạo giao diện
+    const themeSelect = document.getElementById('themeSelect');
+    const stationsList = document.getElementById('stationsList');
+
+    themes.forEach(t => {
+        let option = document.createElement('option');
+        option.value = t.id;
+        option.text = t.name;
+        themeSelect.appendChild(option);
+    });
+
+    // Thêm sẵn 4 trạm mẫu
+    addStation();
+    addStation();
+    addStation();
+    addStation();
+
+    // 3. Các hàm xử lý
+    function addStation() {
+        const count = stationsList.children.length + 1;
+        const div = document.createElement('div');
+        div.className = 'station-container';
+        div.innerHTML = `
+            <button class="btn btn-delete" onclick="this.parentElement.remove()">Xóa</button>
+            <label>Trạm ${count}: Tiêu đề / Nhiệm vụ chính</label>
+            <input type="text" class="station-title" placeholder="Ví dụ: Tập xác định (Station 1)">
+            <label style="margin-top:10px">Nội dung câu hỏi (Tóm tắt để tạo hình minh họa nếu cần)</label>
+            <input type="text" class="station-desc" placeholder="Ví dụ: Tìm TXĐ của hàm phân thức...">
+        `;
+        stationsList.appendChild(div);
+    }
+
+    function generatePrompt() {
+        const lessonName = document.getElementById('lessonName').value || "Math Lesson";
+        const themeId = themeSelect.value;
+        const theme = themes.find(t => t.id == themeId);
+        const stations = document.querySelectorAll('.station-container');
+        
+        let prompt = `**Design Prompt for AI (Midjourney/DALL-E 3):**\n\n`;
+        prompt += `An educational infographic journey map for a lesson about "${lessonName}". A4 size, landscape orientation. High resolution, vector illustration style.\n\n`;
+        
+        prompt += `**THEME:** ${theme.keywords}\n\n`;
+        
+        prompt += `**LAYOUT STRUCTURE:**\n`;
+        prompt += `- Create a winding path connecting exactly ${stations.length} distinct "Stations" (numbered 1 to ${stations.length}).\n`;
+        prompt += `- Start point at left/bottom, End point (Treasure/Goal) at right/top.\n`;
+        prompt += `- Leave clear, empty parchment/signboard/monitor areas at each station for adding text later.\n`;
+        prompt += `- The background should be rich in details matching the theme but not interfering with the path clarity.\n\n`;
+        
+        prompt += `**STATION DETAILS:**\n`;
+        stations.forEach((st, index) => {
+            const title = st.querySelector('.station-title').value;
+            const desc = st.querySelector('.station-desc').value;
+            prompt += `- Station ${index + 1}: Visual cue for "${title}". (e.g., a signboard or checkpoint). Leave space for text.\n`;
+        });
+        
+        prompt += `\n**STYLE NOTES:**\n`;
+        prompt += `- No garbled text. Preferably no text at all, just blank banners/scrolls/screens for the user to edit.\n`;
+        prompt += `- Bright, engaging colors suitable for high school students.\n`;
+        prompt += `- Center the composition to allow for margins when printing on A4 paper.`;
+
+        document.getElementById('finalPrompt').innerText = prompt;
+        document.getElementById('result-area').style.display = 'block';
+        
+        // Cập nhật mô tả chủ đề cho người dùng thấy
+        document.getElementById('themeDesc').innerText = "Keywords: " + theme.keywords;
+    }
+
+    function copyToClipboard() {
+        const text = document.getElementById('finalPrompt').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Đã sao chép Prompt thành công!");
+        });
+    }
+</script>
+
+</body>
+</html>
